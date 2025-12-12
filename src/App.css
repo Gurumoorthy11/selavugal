@@ -1,0 +1,156 @@
+.app {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.add-expense {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.add-expense input, .add-expense select {
+  flex: 1;
+  padding: 8px;
+}
+
+.add-expense button {
+  padding: 8px 16px;
+  background-color: #646cff;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.add-expense button:hover {
+  background-color: #535bf2;
+}
+
+.manage-categories {
+  margin-bottom: 20px;
+}
+
+.manage-categories input {
+  padding: 8px;
+  margin-right: 10px;
+}
+
+.manage-categories button {
+  padding: 8px 16px;
+  background-color: #28a745;
+  color: white;
+  border: none;
+  cursor: pointer;
+  margin-right: 10px;
+}
+
+.manage-categories button:hover {
+  background-color: #218838;
+}
+
+.manage-categories ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 10px;
+}
+
+.manage-categories li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid #ccc;
+}
+
+.manage-categories li button {
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.manage-categories li button:hover {
+  background-color: #c82333;
+}
+
+.history {
+  margin-bottom: 20px;
+}
+
+.history select {
+  padding: 8px;
+  margin-right: 10px;
+}
+
+.history input {
+  padding: 8px;
+  margin-right: 10px;
+}
+
+.history button {
+  padding: 8px 16px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  cursor: pointer;
+  margin-left: 10px;
+}
+
+.history button:hover {
+  background-color: #0056b3;
+}
+
+.chart {
+  margin-top: 20px;
+}
+
+.db-console {
+  padding: 20px;
+}
+
+.db-console textarea {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.db-console button {
+  padding: 8px 16px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+
+.db-console button:hover {
+  background-color: #0056b3;
+}
+
+.result table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+.result th, .result td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  text-align: left;
+}
+
+.result th {
+  background-color: #f2f2f2;
+}
+
+.expenses-list {
+  list-style: none;
+  padding: 0;
+}
+
+.expenses-list li {
+  padding: 10px;
+  border-bottom: 1px solid #ccc;
+}
