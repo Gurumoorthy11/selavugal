@@ -41,6 +41,8 @@ li.done .n,li.done .a{text-decoration:line-through;color:var(--mute)}
 .choices{display:flex;flex-wrap:wrap;gap:6px;width:100%}
 form{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label select{color:var(--ink);font-size:1rem;width:100%}
 .wide{grid-column:1/-1}
+#categoryWrap{grid-column:1/-1}
+#category{width:100%}
 .row{display:grid;grid-template-columns:76px 1fr auto;gap:8px;align-items:center;padding:6px 0}
 .row i{display:block;height:12px;background:var(--acc);border-radius:99px}
 .cal{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.cal button{text-align:left;padding:10px;border-radius:14px}.cal span,.cal b,.cal small{display:block}.cal .sel{border:2px solid var(--acc)}.cal .now{background:var(--head);color:#fff}.cal .now small{color:#d5d1ff}
@@ -93,13 +95,14 @@ main[data-view=dash] #status{display:block}
 <form id="form">
 <label class="wide">Name<input id="name" required maxlength="60"></label>
 <label>Type<select id="type"><option>Bill</option><option>EMI</option><option>Loan</option><option value="Adhoc">Adhoc (one time)</option></select></label>
+<label id="categoryWrap" hidden>Category<input id="category" list="adhocCategories" maxlength="60" placeholder="Search or choose a category" autocomplete="off"><datalist id="adhocCategories"><option value="Groceries"></option><option value="Fuel (petrol/diesel)"></option><option value="Travel"></option><option value="Dining & takeout"></option><option value="Snacks & beverages"></option><option value="Taxi & cab fares"></option><option value="Public transport"></option><option value="Parking & tolls"></option><option value="Shopping"></option><option value="Clothing & footwear"></option><option value="Personal care"></option><option value="Medicines & healthcare"></option><option value="Home maintenance"></option><option value="Household supplies"></option><option value="Vehicle repairs"></option><option value="Entertainment"></option><option value="Gifts & celebrations"></option><option value="Electronics & accessories"></option><option value="Emergency expenses"></option><option value="Miscellaneous expenses"></option><option value="To Family"></option></datalist></label>
 <label>Amount<input id="amount" type="number" min="0" step="0.01" inputmode="decimal" required></label>
 <label><span id="startLabel">Start month</span><input id="start" type="month" required></label>
 <label id="endWrap">End month (optional)<input id="end" type="month"></label>
 <button class="primary wide" id="add" disabled>Add expense</button>
 </form>
 </div>
-<div data-tab="dash add" class="pay"><h2>Payments and reminders</h2><small>Tick a payment to strike it off. Pending ones are listed first.</small><ul id="list"></ul></div>
+<div data-tab="dash add" class="pay"><h2>Payments and reminders</h2><small>Tick recurring payments to mark them complete. Adhoc payments are already paid.</small><ul id="list"></ul></div>
 <div data-tab="hist">
 <h2>Calendar</h2>
 <small>Last 12 and next 12 months. Tap a month for details.</small>
@@ -147,7 +150,7 @@ function render(){
       li.append(box);
     }
     const n=el('div',i.name,'n');
-    n.append(el('small',i.type+(i.type==='Adhoc'?'':i.end?', until '+label(i.end,'short'):', every month')));
+    n.append(el('small',i.type==='Adhoc'?i.category||'Miscellaneous expenses':i.type+(i.end?', until '+label(i.end,'short'):', every month')));
     li.append(n,el('span',money(amt(i,view)),'a'),btn('Remove',()=>{removing=removing===i.id?null:i.id;render()}));
     if(removing===i.id){
       const c=el('div',null,'choices');
@@ -173,10 +176,12 @@ function render(){
 }
 
 function side(){
-  const type=pick.startsWith('type:')?pick.slice(5):null,m=pick==='last'?shift(view,-1):view;
+  const type=pick.startsWith('type:')?pick.slice(5):null;
+  const category=pick.startsWith('category:')?pick.slice(9):null;
+  const m=pick==='last'?shift(view,-1):view;
   const isPaid=i=>i.type==='Adhoc'||i.paid?.[m]!=null;
-  const rows=due(m).filter(i=>type?i.type===type:pick==='paid'?isPaid(i):pick==='left'?!isPaid(i):pick==='adhoc'?i.type==='Adhoc':true);
-  const title=type||{total:'Total this month',last:'Previous month',paid:'Paid',left:'Pending',adhoc:'Adhoc payments'}[pick];
+  const rows=due(m).filter(i=>category?i.type==='Adhoc'&&(i.category||'Miscellaneous expenses')===category:type?i.type===type:pick==='paid'?isPaid(i):pick==='left'?!isPaid(i):pick==='adhoc'?i.type==='Adhoc':true);
+  const title=category||type||{total:'Total this month',last:'Previous month',paid:'Paid',left:'Pending',adhoc:'Adhoc payments'}[pick];
   const ul=el('ul');
   ul.append(...rows.map(i=>{
     const li=el('li',null,isPaid(i)?'done':''),n=el('div',i.name,'n');
@@ -185,7 +190,7 @@ function side(){
       box.onchange=()=>{const paid={...i.paid};box.checked?paid[m]=i.amount:delete paid[m];run(()=>save({...i,paid}))};
       li.append(box);
     }
-    n.append(el('small',i.type));li.append(n,el('span',money(amt(i,m)),'a'));return li;
+    n.append(el('small',i.type==='Adhoc'?i.category||'Miscellaneous expenses':i.type));li.append(n,el('span',money(amt(i,m)),'a'));return li;
   }));
   if(!rows.length)ul.append(el('li','No payments here.'));
   $('side').replaceChildren(el('h2',title),el('small',label(m)+', '+rows.length+' payments, '+money(sum(rows,m))),ul);
@@ -194,11 +199,11 @@ function side(){
 
 function pickable(e,key){
   e.dataset.pick=key;e.tabIndex=0;e.setAttribute('role','button');
-  const go=()=>{pick=key;side();$('side').scrollIntoView({block:'nearest',behavior:'smooth'})};
+  const go=()=>{pick=pick===key?'total':key;side();if(pick==='total')$('side').scrollIntoView({block:'nearest',behavior:'smooth'});else $('side').scrollIntoView({block:'nearest',behavior:'smooth'})};
   e.onclick=go;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go()}};
 }
 
-function bars(id,data){
+function bars(id,data,category=false){
   const max=Math.max(...data.map(d=>d[1]),1);
   $(id).replaceChildren(...data.map(([name,v])=>{
     const r=el('div',null,'row'),bar=el('i');bar.style.width=v/max*100+'%';
@@ -223,7 +228,7 @@ function calendar(){
 }
 
 let sortCol=0,sortDir=1;
-const filters=['','','','','','',''];
+const filters=['','','','','','','',''];
 let range=null,pick='total';
 ['total','last','paid','left','adhoc'].forEach(id=>pickable($(id).parentElement,id));
 function detail(){
@@ -233,6 +238,7 @@ function detail(){
     {t:'Month',v:r=>r.m,show:when},
     {t:'Name',v:r=>r.i.name},
     {t:'Type',v:r=>r.i.type,opts:['Bill','EMI','Loan','Adhoc']},
+    {t:'Category',v:r=>r.i.type==='Adhoc'?r.i.category||'Miscellaneous expenses':'—'},
     {t:'Amount',v:r=>amt(r.i,r.m),show:money,min:true},
     {t:'Start',v:r=>r.i.start,show:when},
     {t:'End',v:r=>r.i.end||'',show:when},
@@ -302,17 +308,18 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.g
 show('dash');
 
 $('start').value=now;
-$('type').onchange=()=>{$('name').setCustomValidity('');const one=$('type').value==='Adhoc';$('endWrap').hidden=one;$('startLabel').textContent=one?'Month':'Start month'};
+$('type').onchange=()=>{$('name').setCustomValidity('');const one=$('type').value==='Adhoc';$('endWrap').hidden=one;$('categoryWrap').hidden=!one;$('category').required=one;$('startLabel').textContent=one?'Month':'Start month'};
+$('type').dispatchEvent(new Event('change'));
 $('form').onsubmit=e=>{
   e.preventDefault();
-  const type=$('type').value,start=$('start').value,end=type==='Adhoc'?start:$('end').value,name=$('name').value.trim();
+  const type=$('type').value,start=$('start').value,end=type==='Adhoc'?start:$('end').value,name=$('name').value.trim(),category=type==='Adhoc'?$('category').value.trim():'';
   if(!name||!/^\d{4}-\d{2}$/.test(start)||(end&&(!/^\d{4}-\d{2}$/.test(end)||end<start))){$('status').textContent='Enter a name, and months as YYYY-MM with the end on or after the start.';scrollTo({top:0});return}
   const key=s=>s.trim().replace(/\s+/g,' ').toLowerCase(),twin=type!=='Adhoc'&&items.find(i=>i.type!=='Adhoc'&&key(i.name)===key(name));
   if(twin){
     const msg='"'+twin.name+'" is already present. Use a different name.';
     $('status').textContent=msg;$('name').setCustomValidity(msg);$('name').reportValidity();return;
   }
-  run(async()=>{await save({id:'x'+Date.now().toString(36),name,type,amount:+$('amount').value,start,end,paid:{}});$('name').value=$('amount').value=$('end').value='';view=start;render()}).then(()=>{if(!$('status').textContent)$('status').textContent='Added to '+label(view)+'.'});
+  run(async()=>{await save({id:'x'+Date.now().toString(36),name,type,amount:+$('amount').value,start,end,category:category||'Miscellaneous expenses',paid:{}});$('name').value=$('amount').value=$('end').value=$('category').value='';view=start;render()}).then(()=>{if(!$('status').textContent)$('status').textContent='Added to '+label(view)+'.'});
 };
 $('name').oninput=()=>{$('name').setCustomValidity('');$('status').textContent=''};
 $('prev').onclick=()=>{view=shift(view,-1);removing=null;render()};
@@ -323,7 +330,7 @@ render();
 
 const KEY='bill-tracker:bills';
 const month=/^\d{4}-(0[1-9]|1[0-2])$/;
-const valid=a=>Array.isArray(a)&&a.every(i=>i&&typeof i.id==='string'&&typeof i.name==='string'&&typeof i.type==='string'&&Number.isFinite(i.amount)&&month.test(i.start)&&(!i.end||month.test(i.end))&&(!i.paid||Object.values(i.paid).every(Number.isFinite)));
+const valid=a=>Array.isArray(a)&&a.every(i=>i&&typeof i.id==='string'&&typeof i.name==='string'&&typeof i.type==='string'&&(!i.category||typeof i.category==='string')&&Number.isFinite(i.amount)&&month.test(i.start)&&(!i.end||month.test(i.end))&&(!i.paid||Object.values(i.paid).every(Number.isFinite)));
 const read=()=>{const a=JSON.parse(localStorage.getItem(KEY)||'[]');if(!valid(a))throw 0;return a};
 const keep=next=>{localStorage.setItem(KEY,JSON.stringify(next));items=next;render()};
 save=async i=>{const a=read(),k=a.findIndex(x=>x.id===i.id);k<0?a.push(i):a[k]=i;keep(a)};
