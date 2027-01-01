@@ -1,31 +1,13 @@
-# Expenses Tracker
+# Expense tracker
 
-A simple expenses tracker built with React and Vite.
+Monthly checklist for bills, EMIs, loans and one-time expenses, with history and forecast.
+A single static `index.html`; no install or build step. Open it in a browser to run it locally.
 
-## Getting Started
+## Deploy on GitHub Pages
+1. Commit and push to the `main` branch.
+2. Settings > Pages > Source: "Deploy from a branch", branch `main`, folder `/ (root)`.
+3. After a few minutes, open `https://<username>.github.io/<repository>/`.
 
-1. Install dependencies:
-   ```
-   npm install
-   ```
-
-2. Run the development server:
-   ```
-   npm run dev
-   ```
-
-3. Build for production:
-   ```
-   npm run build
-   ```
-
-4. Preview the production build:
-   ```
-   npm run preview
-   ```
-
-## Features
-
-- Add expenses
-- View list of expenses
-- Calculate total expenses
+## Data
+Data is stored in the visitor's browser (localStorage) and is not uploaded to the repository.
+It does not sync between devices. Clearing site data erases it, so download backups.

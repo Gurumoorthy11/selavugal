@@ -1,3 +1,6 @@
+# Old React app kept locally
+_old/
+
 # Dependencies
 node_modules/
 npm-debug.log*
