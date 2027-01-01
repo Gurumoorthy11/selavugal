@@ -133,18 +133,21 @@ const btn=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=fn;ret
 async function run(p){try{await p();$('status').textContent=''}catch(e){$('status').textContent='That change was not saved. Check that browser storage is allowed and not full.'}}
 
 function render(){
-  const rows=due(view),done=rows.filter(i=>i.paid&&i.paid[view]!=null);
+  const rows=due(view),done=rows.filter(i=>i.type==='Adhoc'||(i.paid&&i.paid[view]!=null));
   $('month').textContent=label(view);
   $('total').textContent=money(sum(rows,view));
   $('paid').textContent=money(sum(done,view));
   $('left').textContent=money(sum(rows,view)-sum(done,view));
   $('list').replaceChildren(...rows.sort((a,b)=>done.includes(a)-done.includes(b)||a.name.localeCompare(b.name)).map(i=>{
     const isPaid=done.includes(i),li=el('li',null,isPaid?'done':'');
-    const box=el('input');box.type='checkbox';box.checked=isPaid;box.setAttribute('aria-label','Paid: '+i.name);
-    box.onchange=()=>{const paid={...i.paid};box.checked?paid[view]=i.amount:delete paid[view];run(()=>save({...i,paid}))};
+    if(i.type!=='Adhoc'){
+      const box=el('input');box.type='checkbox';box.checked=isPaid;box.setAttribute('aria-label','Paid: '+i.name);
+      box.onchange=()=>{const paid={...i.paid};box.checked?paid[view]=i.amount:delete paid[view];run(()=>save({...i,paid}))};
+      li.append(box);
+    }
     const n=el('div',i.name,'n');
     n.append(el('small',i.type+(i.type==='Adhoc'?'':i.end?', until '+label(i.end,'short'):', every month')));
-    li.append(box,n,el('span',money(amt(i,view)),'a'),btn('Remove',()=>{removing=removing===i.id?null:i.id;render()}));
+    li.append(n,el('span',money(amt(i,view)),'a'),btn('Remove',()=>{removing=removing===i.id?null:i.id;render()}));
     if(removing===i.id){
       const c=el('div',null,'choices');
       if(i.type!=='Adhoc'&&i.start<view)c.append(btn('Stop from '+label(view,'short')+', keep history',()=>{
@@ -170,15 +173,18 @@ function render(){
 
 function side(){
   const type=pick.startsWith('type:')?pick.slice(5):null,m=pick==='last'?shift(view,-1):view;
-  const isPaid=i=>i.paid?.[m]!=null;
+  const isPaid=i=>i.type==='Adhoc'||i.paid?.[m]!=null;
   const rows=due(m).filter(i=>type?i.type===type:pick==='paid'?isPaid(i):pick==='left'?!isPaid(i):pick==='adhoc'?i.type==='Adhoc':true);
   const title=type||{total:'Total this month',last:'Previous month',paid:'Paid',left:'Pending',adhoc:'Adhoc payments'}[pick];
   const ul=el('ul');
   ul.append(...rows.map(i=>{
-    const li=el('li',null,isPaid(i)?'done':''),box=el('input'),n=el('div',i.name,'n');
-    box.type='checkbox';box.checked=isPaid(i);box.setAttribute('aria-label','Paid: '+i.name);
-    box.onchange=()=>{const paid={...i.paid};box.checked?paid[m]=i.amount:delete paid[m];run(()=>save({...i,paid}))};
-    n.append(el('small',i.type));li.append(box,n,el('span',money(amt(i,m)),'a'));return li;
+    const li=el('li',null,isPaid(i)?'done':''),n=el('div',i.name,'n');
+    if(i.type!=='Adhoc'){
+      const box=el('input');box.type='checkbox';box.checked=isPaid(i);box.setAttribute('aria-label','Paid: '+i.name);
+      box.onchange=()=>{const paid={...i.paid};box.checked?paid[m]=i.amount:delete paid[m];run(()=>save({...i,paid}))};
+      li.append(box);
+    }
+    n.append(el('small',i.type));li.append(n,el('span',money(amt(i,m)),'a'));return li;
   }));
   if(!rows.length)ul.append(el('li','No payments here.'));
   $('side').replaceChildren(el('h2',title),el('small',label(m)+', '+rows.length+' payments, '+money(sum(rows,m))),ul);
@@ -204,7 +210,7 @@ function calendar(){
   $('cal').replaceChildren(...[...new Set(months.map(m=>m.slice(0,4)))].flatMap(year=>{
     const grid=el('div',null,'cal');
     grid.append(...months.filter(m=>m.startsWith(year)).map(m=>{
-      const rows=due(m),open=rows.filter(i=>i.paid?.[m]==null);
+      const rows=due(m),open=rows.filter(i=>i.type!=='Adhoc'&&i.paid?.[m]==null);
       const b=btn('',()=>{view=m;removing=null;range=null;render();$('detail').scrollIntoView({block:'start'});rise([$('detail')])});
       b.className=(m===now?'now ':'')+(m===view?'sel':'');
       b.append(el('span',label(m,'short')),el('b',money(sum(rows,m))),el('small',!rows.length?'Nothing due':!open.length?'All paid':m>now?'Forecast':open.length+' pending'));
@@ -229,7 +235,7 @@ function detail(){
     {t:'Amount',v:r=>amt(r.i,r.m),show:money,min:true},
     {t:'Start',v:r=>r.i.start,show:when},
     {t:'End',v:r=>r.i.end||'',show:when},
-    {t:'Status',v:r=>r.i.paid?.[r.m]!=null?'Paid':'Pending',opts:['Paid','Pending']}
+    {t:'Status',v:r=>r.i.type==='Adhoc'||r.i.paid?.[r.m]!=null?'Paid':'Pending',opts:['Paid','Pending']}
   ];
   const heading=el('h2');
   const text=(c,i)=>c.show?c.show(c.v(i)):c.v(i);
