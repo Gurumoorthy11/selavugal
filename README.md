@@ -9,5 +9,6 @@ A single static `index.html`; no install or build step. Open it in a browser to 
 3. After a few minutes, open `https://<username>.github.io/<repository>/`.
 
 ## Data
-Data is stored in the visitor's browser (localStorage) and is not uploaded to the repository.
-It does not sync between devices. Clearing site data erases it, so download backups.
+Signed in with Google, data is saved in Cloud Firestore (`users/{uid}/items`) and syncs between devices.
+Signed out, it stays in that browser's localStorage. Data is never written to the repository.
+Access is controlled by the Firestore rules. Download a backup monthly.

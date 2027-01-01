@@ -67,6 +67,7 @@ main[data-view=dash] .nav,main[data-view=dash] #status,main[data-view=dash] .pay
 main[data-view=dash] #status{display:block}
 }
 [data-pick]{cursor:pointer}.sum [data-pick].on,.row.on{outline:2px solid var(--acc);background-color:var(--tint)}
+.sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:8px;font-size:.85rem;color:var(--mute)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -74,6 +75,7 @@ main[data-view=dash] #status{display:block}
 <main>
 <h1>Expense tracker</h1>
 <div class="tabs" role="tablist"><button role="tab" data-go="dash">Dashboard &amp; reminders</button><button role="tab" data-go="add">Add expenses</button><button role="tab" data-go="hist">Forecast &amp; history</button></div>
+<div class="sync"><span id="who" role="status">Cloud sync unavailable. Saving only in this browser.</span><button type="button" id="upload" hidden></button><button type="button" id="auth" hidden>Sign in with Google</button></div>
 <div class="nav" data-tab="dash add"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div>
 <div data-tab="dash" class="dash"><div><div class="sum"><div><span>Total this month</span><b id="total"></b></div><div><span>Previous month</span><b id="last"></b><small id="diff"></small></div><div><span>Paid</span><b id="paid"></b></div><div><span>Pending</span><b id="left"></b><small id="count"></small></div><div><span>Adhoc payments</span><b id="adhoc"></b></div></div>
 <div class="panels"><div class="panel"><h2>Last 6 months</h2><div id="trend"></div></div><div class="panel"><h2>By type</h2><div id="types"></div></div></div></div><aside class="panel" id="side" aria-live="polite"></aside></div>
@@ -99,9 +101,9 @@ main[data-view=dash] #status{display:block}
 <div data-tab="add">
 <p><label>Currency <select id="cur"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SGD</option><option>AUD</option></select></label></p>
 <h2>Backup</h2>
-<small>Your data stays in this browser. Download a backup regularly, and restore it to move to another device.</small>
+<small>When signed in, your data is saved to your Google account's cloud database. Download a backup monthly.</small>
 <p><button type="button" id="export">Download backup</button></p>
-<p><label>Restore from backup (replaces current data)<input type="file" id="import" accept=".json,application/json"></label></p>
+<p><label>Restore from backup<input type="file" id="import" accept=".json,application/json"></label></p>
 </div>
 </main>
 <script>
@@ -309,23 +311,80 @@ const read=()=>{const a=JSON.parse(localStorage.getItem(KEY)||'[]');if(!valid(a)
 const keep=next=>{localStorage.setItem(KEY,JSON.stringify(next));items=next;render()};
 save=async i=>{const a=read(),k=a.findIndex(x=>x.id===i.id);k<0?a.push(i):a[k]=i;keep(a)};
 drop=async id=>keep(read().filter(x=>x.id!==id));
+let cloud=false,restore=async a=>{keep(a);load()};
 function load(){
   try{items=read();$('add').disabled=false;$('status').textContent='';render()}
   catch(e){$('add').disabled=true;$('status').textContent='Saved data could not be read. Restore a backup, or check that browser storage is allowed.'}
 }
 $('export').onclick=()=>{
-  let data;try{data=localStorage.getItem(KEY)||'[]'}catch(e){return}
+  const data=JSON.stringify(items);
   const a=el('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='bills-backup-'+now+'.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 $('import').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
-  try{const a=JSON.parse(await f.text());if(!valid(a))throw 0;keep(a);load();$('status').textContent='Backup restored.'}
+  try{const a=JSON.parse(await f.text());if(!valid(a))throw 0;await restore(a);$('status').textContent='Backup restored.'}
   catch(x){$('status').textContent='That file could not be restored. Choose a backup downloaded from this tracker.'}
   e.target.value='';scrollTo({top:0});
 };
-addEventListener('storage',load);
+addEventListener('storage',()=>{if(!cloud)load()});
 load();
+</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+const app=initializeApp({
+  apiKey:'AIzaSyDYFNkJ93dLYdMnvcl51bAChK0ZMtog7c0',
+  authDomain:'my-expenses-trackerrr.firebaseapp.com',
+  projectId:'my-expenses-trackerrr',
+  storageBucket:'my-expenses-trackerrr.firebasestorage.app',
+  messagingSenderId:'242646366554',
+  appId:'1:242646366554:web:0d4a63ed01de7b8c5b9b63'
+});
+const auth=getAuth(app);
+const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+const local={save,drop,restore};
+const FLAG='bill-tracker:uploaded';
+let stop=null;
+const say=t=>$('who').textContent=t;
+const failed=e=>{$('status').textContent='Cloud save failed ('+e.code+'). Check your connection and Firestore rules.'};
+$('add').disabled=true;
+say('Checking sign-in…');
+
+$('auth').onclick=async()=>{
+  try{auth.currentUser?await signOut(auth):await signInWithPopup(auth,new GoogleAuthProvider())}
+  catch(e){say('Sign-in failed ('+e.code+'). Use the published site or localhost, and allow pop-ups.')}
+};
+
+onAuthStateChanged(auth,user=>{
+  if(stop){stop();stop=null}
+  $('auth').hidden=false;$('upload').hidden=true;
+  $('auth').textContent=user?'Sign out':'Sign in with Google';
+  cloud=!!user;items=[];
+  if(!user){
+    ({save,drop,restore}=local);
+    say('Not signed in. Saving only in this browser.');load();return;
+  }
+  const col=collection(db,'users',user.uid,'items');
+  const put=i=>{setDoc(doc(col,i.id),i).catch(failed)};
+  save=async i=>put(i);
+  drop=async id=>{deleteDoc(doc(col,id)).catch(failed)};
+  restore=async a=>a.forEach(put);
+  $('add').disabled=true;render();say('Loading your cloud data…');
+  stop=onSnapshot(col,{includeMetadataChanges:true},snap=>{
+    items=snap.docs.map(d=>d.data()).filter(d=>valid([d]));
+    $('add').disabled=false;render();
+    const m=snap.metadata;
+    say(user.email+': '+(m.hasPendingWrites?'waiting to sync':m.fromCache?'offline copy':'saved to cloud'));
+    let extra=[];
+    try{if(!m.fromCache&&!localStorage.getItem(FLAG))extra=read().filter(i=>!items.some(c=>c.id===i.id))}catch(e){}
+    $('upload').hidden=!extra.length;
+    $('upload').textContent='Upload '+extra.length+' from this browser';
+    $('upload').onclick=()=>{extra.forEach(put);localStorage.setItem(FLAG,'1');$('upload').hidden=true};
+  },e=>say(e.code==='permission-denied'?user.email+' is not allowed by your Firestore rules.':'Could not load cloud data ('+e.code+').'));
+});
 </script>
 </body>
 </html>
