@@ -5,15 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Expense tracker</title>
 <meta name="description" content="Monthly bill checklist and expense tracker with history and forecast.">
+<script>
+try{const saved=localStorage.getItem('theme');document.documentElement.dataset.theme=saved||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f2fa;--card:#fff;--ink:#1d1a3a;--mute:#615e80;--line:#e1dff0;--acc:#4b3bd6;--on:#fff;--head:#221b57;--shadow:0 6px 20px -12px #221b5755;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#100e1f;--card:#1b1833;--ink:#edecfa;--mute:#a7a3c8;--line:#322e55;--acc:#9d90ff;--on:#120f2b;--head:#1f1a45;--shadow:none;color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#100e1f;--card:#1b1833;--ink:#edecfa;--mute:#a7a3c8;--line:#322e55;--acc:#9d90ff;--on:#120f2b;--head:#1f1a45;--shadow:none;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101214;--card:#1a1d20;--ink:#f0f2f3;--mute:#a4abb0;--line:#34393d;--acc:#55c2a6;--on:#102019;--head:#171a1d;--shadow:0 8px 24px -18px #000;color-scheme:dark}
+:root[data-theme=light]{--bg:#f3f2fa;--card:#fff;--ink:#1d1a3a;--mute:#615e80;--line:#e1dff0;--acc:#4b3bd6;--on:#fff;--head:#221b57;--shadow:0 6px 20px -12px #221b5755;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
 main{max-width:1200px;margin:auto;padding:16px}
-h1{margin:0;padding:20px 20px 48px;border-radius:20px;background:var(--head);color:#fff;font-size:1.6rem}
+h1{margin:0;padding:20px 20px 48px;border-radius:20px;background:var(--head);color:#fff;font-size:1.6rem;border:1px solid var(--line)}
 h2{font-size:1.1rem;margin:24px 0 8px}
 button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
 button{cursor:pointer;font-weight:600}button:hover{border-color:var(--acc)}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -24,7 +29,7 @@ button{cursor:pointer;font-weight:600}button:hover{border-color:var(--acc)}:focu
 .sum,.panels,.cal{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .sum div,.panel,#list,#form{background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .sum div{--c:var(--acc);background:linear-gradient(var(--c),var(--c)) left/5px 100% no-repeat var(--card)}
-.sum div:nth-child(2){--c:#8a87a8}.sum div:nth-child(3){--c:#0f9d76}.sum div:nth-child(4){--c:#e08a00}.sum div:nth-child(5){--c:#d6457a}
+.sum div:nth-child(2){--c:#71808a}.sum div:nth-child(3){--c:#55c2a6}.sum div:nth-child(4){--c:#e5ad55}.sum div:nth-child(5){--c:#dd7f91}
 .sum b{display:block;font-size:1.45rem;font-variant-numeric:tabular-nums}.sum span,small{color:var(--mute);font-size:.85rem}
 .panels{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:12px}.panel h2{margin:0 0 6px}
 ul{list-style:none;margin:0;padding:0}#list{margin-top:8px;padding-block:4px}
@@ -68,6 +73,8 @@ main[data-view=dash] #status{display:block}
 }
 [data-pick]{cursor:pointer}.sum [data-pick].on,.row.on{outline:2px solid var(--acc);background-color:var(--tint)}
 .sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:8px;font-size:.85rem;color:var(--mute)}
+.theme{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
+.theme button{border:0;border-radius:99px;padding:5px 9px;background:transparent}.theme button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -75,7 +82,7 @@ main[data-view=dash] #status{display:block}
 <main>
 <h1>Expense tracker</h1>
 <div class="tabs" role="tablist"><button role="tab" data-go="dash">Dashboard &amp; reminders</button><button role="tab" data-go="add">Add expenses</button><button role="tab" data-go="hist">Forecast &amp; history</button></div>
-<div class="sync"><span id="who" role="status">Cloud sync unavailable. Saving only in this browser.</span><button type="button" id="upload" hidden></button><button type="button" id="auth" hidden>Sign in with Google</button></div>
+<div class="sync"><span id="who" role="status">Cloud sync unavailable. Saving only in this browser.</span><button type="button" id="upload" hidden></button><button type="button" id="auth" hidden>Sign in with Google</button><div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-choice="light" aria-pressed="false">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button></div></div>
 <div class="nav" data-tab="dash add"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div>
 <div data-tab="dash" class="dash"><div><div class="sum"><div><span>Total this month</span><b id="total"></b></div><div><span>Previous month</span><b id="last"></b><small id="diff"></small></div><div><span>Paid</span><b id="paid"></b></div><div><span>Pending</span><b id="left"></b><small id="count"></small></div><div><span>Adhoc payments</span><b id="adhoc"></b></div></div>
 <div class="panels"><div class="panel"><h2>Last 6 months</h2><div id="trend"></div></div><div class="panel"><h2>By type</h2><div id="types"></div></div></div></div><aside class="panel" id="side" aria-live="polite"></aside></div>
@@ -114,6 +121,9 @@ const label=(m,s)=>{const[y,x]=m.split('-').map(Number);return new Date(y,x-1,1)
 const now=ym(new Date());
 let view=now,items=[],save,drop,cur='INR',removing=null;
 try{cur=localStorage.getItem('cur')||cur}catch(e){}
+const applyTheme=theme=>{document.documentElement.dataset.theme=theme;document.querySelectorAll('[data-theme-choice]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.themeChoice===theme));try{localStorage.setItem('theme',theme)}catch(e){}};
+applyTheme(document.documentElement.dataset.theme||'light');
+document.querySelectorAll('[data-theme-choice]').forEach(button=>button.onclick=()=>applyTheme(button.dataset.themeChoice));
 const money=n=>new Intl.NumberFormat(cur==='INR'?'en-IN':'en',{style:'currency',currency:cur,maximumFractionDigits:2}).format(n);
 const due=m=>items.filter(i=>(i.paid&&i.paid[m]!=null)||(i.start<=m&&(!i.end||m<=i.end)));
 const amt=(i,m)=>i.paid&&i.paid[m]!=null?i.paid[m]:i.amount;
