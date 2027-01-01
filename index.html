@@ -38,7 +38,7 @@ li input{width:22px;height:22px;accent-color:var(--acc)}
 li .n{flex:1;min-width:120px;overflow-wrap:anywhere}li small{display:block}
 li.done .n,li.done .a{text-decoration:line-through;color:var(--mute)}
 .a{font-variant-numeric:tabular-nums;font-weight:600}
-.choices{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.choices{display:flex;flex-wrap:wrap;gap:6px;width:100%}.status-choices{display:flex;flex-wrap:wrap;gap:6px;width:100%;padding-top:4px}.status-choices button{padding:7px 9px;font-size:.82rem}.edit-expense{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;padding:10px 0}.edit-expense label{min-width:0}.edit-expense input{width:100%}.edit-expense .wide{grid-column:1/-1}.edit-actions{display:flex;gap:6px;grid-column:1/-1}.edit-dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0005}.edit-dialog::backdrop{background:#090a0c99}.edit-dialog h2{margin:0 0 8px}
 form{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label select{color:var(--ink);font-size:1rem;width:100%}
 .wide{grid-column:1/-1}
 #categoryWrap{grid-column:1/-1}
@@ -110,6 +110,7 @@ li{gap:8px}.li .n,li .n{min-width:100px}
 .cashflow-row{grid-template-columns:64px 1fr 1fr;gap:5px}.cashflow-row strong,.cashflow-row>span:last-child{grid-column:1/-1}.cashflow-row strong{text-align:right}.cashflow-income{display:block}
 .scroll{margin-inline:-4px;padding-inline:4px}.scroll table{min-width:720px}
 }
+@media (max-width:700px){.edit-expense{grid-template-columns:1fr}.edit-expense .wide{grid-column:1}.edit-actions{grid-column:1}}
 @media (max-width:420px){
 main{padding:8px}
 .tabs button{font-size:.78rem;padding-inline:7px}
@@ -126,7 +127,7 @@ button,input,select{touch-action:manipulation}
 </head>
 <body>
 <main>
-<h1>Expense tracker<span class="app-version">App v1.0.3</span></h1>
+<h1>Expense tracker<span class="app-version">App v1.0.4</span></h1>
 <div class="tabs" role="tablist"><button role="tab" data-go="dash">Dashboard &amp; reminders</button><button role="tab" data-go="add">Add expenses</button><button role="tab" data-go="hist">Forecast &amp; history</button></div>
 <div class="sync"><span id="who" role="status">Cloud sync unavailable. Saving only in this browser.</span><button type="button" id="upload" hidden></button><button type="button" id="auth" hidden>Sign in with Google</button><div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-choice="light" aria-pressed="false">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button></div></div>
 <div class="nav" data-tab="dash add"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div>
@@ -161,6 +162,7 @@ button,input,select{touch-action:manipulation}
 <p><label>Restore from backup<input type="file" id="import" accept=".json,application/json"></label></p>
 </div>
 </main>
+<dialog class="edit-dialog" id="editDialog"><h2>Edit expense</h2><div id="editDialogContent"></div></dialog>
 <nav class="mobile-nav" aria-label="Primary navigation"><button type="button" data-mobile-go="dash" aria-current="true">Dashboard</button><button type="button" data-mobile-go="add" aria-current="false">Add expense</button><button type="button" data-mobile-go="hist" aria-current="false">Forecast</button></nav>
 <div class="toast-stack" id="toasts" aria-live="polite" aria-atomic="true"></div>
 <script>
@@ -169,7 +171,7 @@ const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const shift=(m,n)=>{const[y,x]=m.split('-').map(Number);return ym(new Date(y,x-1+n,1))};
 const label=(m,s)=>{const[y,x]=m.split('-').map(Number);return new Date(y,x-1,1).toLocaleDateString('en',{month:s||'long',year:'numeric'})};
 const now=ym(new Date());
-let view=now,items=[],save,drop,cur='INR',removing=null;
+let view=now,items=[],save,drop,cur='INR',removing=null,editing=null;
 try{cur=localStorage.getItem('cur')||cur}catch(e){}
 const applyTheme=theme=>{document.documentElement.dataset.theme=theme;document.querySelectorAll('[data-theme-choice]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.themeChoice===theme));try{localStorage.setItem('theme',theme)}catch(e){}};
 applyTheme(document.documentElement.dataset.theme||'light');
@@ -180,25 +182,32 @@ const amt=(i,m)=>i.paid&&i.paid[m]!=null?i.paid[m]:i.amount;
 const sum=(a,m)=>a.reduce((t,i)=>t+amt(i,m),0);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=fn;return b};
+const statusMonths=i=>{const months=[];const end=i.end||shift(now,12);for(let m=i.start;m<=end&&months.length<500;m=shift(m,1))months.push(m);return months};
+const askPaymentStatus=(li,i,month,currentPaid)=>{if(li.querySelector('.status-choices'))return;const choices=el('div',null,'status-choices');const apply=(scope)=>{const paid={...i.paid};const months=scope==='all'?statusMonths(i):[month];months.forEach(m=>{if(!currentPaid)paid[m]=i.amount;else delete paid[m]});run(()=>save({...i,paid}),scope==='all'?'Payment status updated for all months':'Payment status updated for this month');li.querySelector('.status-choices')?.remove();};choices.append(btn('Current month',()=>apply('current')),btn('All months',()=>apply('all')),btn('Cancel',()=>choices.remove()));li.append(choices)};
+const closeEditDialog=()=>{editing=null;if($('editDialog').open)$('editDialog').close()};
+$('editDialog').addEventListener('cancel',()=>closeEditDialog());
+$('editDialog').addEventListener('click',e=>{if(e.target===$('editDialog'))closeEditDialog()});
+const editExpense=i=>{editing=i.id;$('editDialogContent').replaceChildren(expenseEditor(i));if(!$('editDialog').open)$('editDialog').showModal()};
+const expenseEditor=i=>{const form=el('div',null,'edit-expense'),nameInput=el('input'),amountInput=el('input'),startInput=el('input'),endInput=el('input'),categoryInput=el('input');nameInput.value=i.name;nameInput.maxLength=60;nameInput.setAttribute('aria-label','Expense name');amountInput.type='number';amountInput.min='0';amountInput.step='0.01';amountInput.inputMode='decimal';amountInput.value=i.amount;amountInput.setAttribute('aria-label','Amount');startInput.type='month';startInput.value=i.start;startInput.setAttribute('aria-label','Start month');endInput.type='month';endInput.value=i.end||'';endInput.setAttribute('aria-label','End month');categoryInput.value=i.category||'';categoryInput.maxLength=60;categoryInput.setAttribute('aria-label','Category');const nameLabel=el('label','Name');nameLabel.append(nameInput);const amountLabel=el('label','Amount');amountLabel.append(amountInput);const startLabel=el('label','Start month');startLabel.append(startInput);const endLabel=el('label','End month');endLabel.append(endInput);form.append(nameLabel,amountLabel,startLabel,endLabel);if(i.type==='Adhoc'){categoryInput.required=true;categoryInput.placeholder='Select or type a category';categoryInput.setAttribute('list','adhocCategories');const categoryLabel=el('label','Category');categoryLabel.className='wide';categoryLabel.append(categoryInput);form.append(categoryLabel)}const actions=el('div',null,'edit-actions');actions.append(btn('Save',()=>{const name=nameInput.value.trim(),amount=+amountInput.value,start=startInput.value,end=i.type==='Adhoc'?start:endInput.value;if(!name||amount<0||!/^\d{4}-\d{2}$/.test(start)||(end&&(!/^\d{4}-\d{2}$/.test(end)||end<start))){toast('Enter a valid name, amount, and date range','error');return}const updated={...i,name,amount,start,end:i.type==='Adhoc'?start:end||'',category:i.type==='Adhoc'?categoryInput.value.trim()||'Miscellaneous expenses':i.category};if(i.type!=='Adhoc'&&i.paid){const paid={};for(const m in i.paid)if(m>=start&&(!updated.end||m<=updated.end))paid[m]=i.paid[m];updated.paid=paid}closeEditDialog();run(()=>save(updated),'Expense updated')}),btn('Cancel',closeEditDialog));form.append(actions);return form};
 const toast=(message,type='success')=>{const item=el('div',message,'toast '+type);$('toasts').append(item);setTimeout(()=>item.remove(),3500)};
 async function run(p,message='Saved'){try{await p();$('status').textContent='';toast(message)}catch(e){$('status').textContent='That change was not saved. Check that browser storage is allowed and not full.';toast('Save failed','error')}}
 
 function render(){
-  const rows=due(view),done=rows.filter(i=>i.type==='Adhoc'||(i.paid&&i.paid[view]!=null));
+  const rows=due(view),done=rows.filter(i=>view<now||i.type==='Adhoc'||(i.paid&&i.paid[view]!=null));
   $('month').textContent=label(view);
   $('total').textContent=money(sum(rows,view));
   $('paid').textContent=money(sum(done,view));
   $('left').textContent=money(sum(rows,view)-sum(done,view));
   $('list').replaceChildren(...rows.sort((a,b)=>done.includes(a)-done.includes(b)||a.name.localeCompare(b.name)).map(i=>{
     const isPaid=done.includes(i),li=el('li',null,isPaid?'done':'');
-    if(i.type!=='Adhoc'){
+    if(i.type!=='Adhoc'&&view>=now){
       const box=el('input');box.type='checkbox';box.checked=isPaid;box.setAttribute('aria-label','Paid: '+i.name);
-      box.onchange=()=>{const paid={...i.paid};box.checked?paid[view]=i.amount:delete paid[view];run(()=>save({...i,paid}),box.checked?'Payment marked paid':'Payment marked pending')};
+      box.onchange=()=>{box.checked=isPaid;askPaymentStatus(li,i,view,isPaid)};
       li.append(box);
     }
     const n=el('div',i.name,'n');
     n.append(el('small',i.type==='Adhoc'?i.category||'Miscellaneous expenses':i.type+(i.end?', until '+label(i.end,'short'):', every month')));
-    li.append(n,el('span',money(amt(i,view)),'a'),btn('Remove',()=>{removing=removing===i.id?null:i.id;render()}));
+    li.append(n,el('span',money(amt(i,view)),'a'),btn('Edit',()=>editExpense(i)),btn('Remove',()=>{removing=removing===i.id?null:i.id;render()}));
     if(removing===i.id){
       const c=el('div',null,'choices');
       if(i.type!=='Adhoc'&&i.start<view)c.append(btn('Stop from '+label(view,'short')+', keep history',()=>{
@@ -239,18 +248,18 @@ function side(){
   const type=pick.startsWith('type:')?pick.slice(5):null;
   const category=pick.startsWith('category:')?pick.slice(9):null;
   const m=pick==='last'?shift(view,-1):view;
-  const isPaid=i=>i.type==='Adhoc'||i.paid?.[m]!=null;
+  const isPaid=i=>m<now||i.type==='Adhoc'||i.paid?.[m]!=null;
   const rows=due(m).filter(i=>category?i.type==='Adhoc'&&(i.category||'Miscellaneous expenses')===category:type?i.type===type:pick==='paid'?isPaid(i):pick==='left'?!isPaid(i):pick==='adhoc'?i.type==='Adhoc':true);
   const title=category||type||{total:'Total this month',last:'Previous month',paid:'Paid',left:'Pending',adhoc:'Adhoc payments'}[pick];
   const ul=el('ul');
   ul.append(...rows.map(i=>{
     const li=el('li',null,isPaid(i)?'done':''),n=el('div',i.name,'n');
-    if(i.type!=='Adhoc'){
+    if(i.type!=='Adhoc'&&m>=now){
       const box=el('input');box.type='checkbox';box.checked=isPaid(i);box.setAttribute('aria-label','Paid: '+i.name);
-      box.onchange=()=>{const paid={...i.paid};box.checked?paid[m]=i.amount:delete paid[m];run(()=>save({...i,paid}),box.checked?'Payment marked paid':'Payment marked pending')};
+      box.onchange=()=>{box.checked=isPaid(i);askPaymentStatus(li,i,m,isPaid(i))};
       li.append(box);
     }
-    n.append(el('small',i.type==='Adhoc'?i.category||'Miscellaneous expenses':i.type));li.append(n,el('span',money(amt(i,m)),'a'));return li;
+    n.append(el('small',i.type==='Adhoc'?i.category||'Miscellaneous expenses':i.type));li.append(n,el('span',money(amt(i,m)),'a'),btn('Edit',()=>editExpense(i)));return li;
   }));
   if(!rows.length)ul.append(el('li','No payments here.'));
   $('side').replaceChildren(el('h2',title),el('small',label(m)+', '+rows.length+' payments, '+money(sum(rows,m))),ul);
@@ -276,7 +285,7 @@ function calendar(){
   $('cal').replaceChildren(...[...new Set(months.map(m=>m.slice(0,4)))].flatMap(year=>{
     const grid=el('div',null,'cal');
     grid.append(...months.filter(m=>m.startsWith(year)).map(m=>{
-      const rows=due(m),open=rows.filter(i=>i.type!=='Adhoc'&&i.paid?.[m]==null);
+      const rows=due(m),open=m<now?[]:rows.filter(i=>i.type!=='Adhoc'&&i.paid?.[m]==null);
       const b=btn('',()=>{view=m;removing=null;range=null;render();$('detail').scrollIntoView({block:'start'});rise([$('detail')])});
       b.className=(m===now?'now ':'')+(m===view?'sel':'');
       b.append(el('span',label(m,'short')),el('b',money(sum(rows,m))),el('small',!rows.length?'Nothing due':!open.length?'All paid':m>now?'Forecast':open.length+' pending'));
@@ -311,7 +320,7 @@ function detail(){
     {t:'Amount',v:r=>amt(r.i,r.m),show:money,min:true},
     {t:'Start',v:r=>r.i.start,show:when},
     {t:'End',v:r=>r.i.end||'',show:when},
-    {t:'Status',v:r=>r.i.type==='Adhoc'||r.i.paid?.[r.m]!=null?'Paid':'Pending',opts:['Paid','Pending']}
+    {t:'Status',v:r=>r.m<now||r.i.type==='Adhoc'||r.i.paid?.[r.m]!=null?'Paid':'Pending',opts:['Paid','Pending']}
   ];
   const heading=el('h2');
   const text=(c,i)=>c.show?c.show(c.v(i)):c.v(i);
