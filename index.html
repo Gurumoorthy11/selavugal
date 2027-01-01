@@ -18,7 +18,7 @@ try{const saved=localStorage.getItem('theme');document.documentElement.dataset.t
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
 main{max-width:1200px;margin:auto;padding:16px}
-h1{margin:0;padding:20px 20px 48px;border-radius:20px;background:var(--head);color:#fff;font-size:1.6rem;border:1px solid var(--line)}
+h1{position:relative;margin:0;padding:20px 20px 48px;border-radius:20px;background:var(--head);color:#fff;font-size:1.6rem;border:1px solid var(--line)}
 h2{font-size:1.1rem;margin:24px 0 8px}
 button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
 button{cursor:pointer;font-weight:600}button:hover{border-color:var(--acc)}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -75,15 +75,15 @@ main[data-view=dash] #status{display:block}
 .sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:8px;font-size:.85rem;color:var(--mute)}
 .theme{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
 .theme button{border:0;border-radius:99px;padding:5px 9px;background:transparent}.theme button[aria-pressed=true]{background:var(--acc);color:var(--on)}
-.app-version{white-space:nowrap;color:var(--mute);font-size:.78rem;font-weight:700;letter-spacing:0}
+.app-version{position:absolute;right:20px;bottom:10px;color:#c9c5e8;font-size:.78rem;font-weight:700;line-height:1;letter-spacing:0}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>Expense tracker</h1>
+<h1>Expense tracker<span class="app-version">App v1.0.1</span></h1>
 <div class="tabs" role="tablist"><button role="tab" data-go="dash">Dashboard &amp; reminders</button><button role="tab" data-go="add">Add expenses</button><button role="tab" data-go="hist">Forecast &amp; history</button></div>
-<div class="sync"><span id="who" role="status">Cloud sync unavailable. Saving only in this browser.</span><button type="button" id="upload" hidden></button><button type="button" id="auth" hidden>Sign in with Google</button><span class="app-version">App v1.0.0</span><div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-choice="light" aria-pressed="false">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button></div></div>
+<div class="sync"><span id="who" role="status">Cloud sync unavailable. Saving only in this browser.</span><button type="button" id="upload" hidden></button><button type="button" id="auth" hidden>Sign in with Google</button><div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-choice="light" aria-pressed="false">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button></div></div>
 <div class="nav" data-tab="dash add"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div>
 <div data-tab="dash" class="dash"><div><div class="sum"><div><span>Total this month</span><b id="total"></b></div><div><span>Previous month</span><b id="last"></b><small id="diff"></small></div><div><span>Paid</span><b id="paid"></b></div><div><span>Pending</span><b id="left"></b><small id="count"></small></div><div><span>Adhoc payments</span><b id="adhoc"></b></div></div>
 <div class="panels"><div class="panel"><h2>Last 6 months</h2><div id="trend"></div></div><div class="panel"><h2>By type</h2><div id="types"></div></div></div></div><aside class="panel" id="side" aria-live="polite"></aside></div>
