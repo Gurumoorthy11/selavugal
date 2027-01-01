@@ -65,6 +65,11 @@ button:disabled{opacity:.55;cursor:not-allowed}
 button:not(:disabled):active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
 .range{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}
+.forecast-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+.forecast-card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.forecast-card h3{margin:0 0 10px;font-size:.95rem}.forecast-row{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:8px;align-items:center;margin:7px 0;font-size:.82rem}.forecast-row span:first-child{overflow:hidden;text-overflow:ellipsis}.forecast-row i{height:8px;border-radius:99px;background:var(--acc);display:block}.forecast-row small{display:block;color:var(--mute)}
+.forecast-alert{border-left:3px solid #e5ad55;padding:8px 10px;margin-top:8px;background:var(--tint);font-size:.82rem}.forecast-alert.over{border-color:#dd7f91}.forecast-budget{display:grid;gap:8px}.forecast-budget label{grid-template-columns:minmax(100px,1fr) 120px;align-items:center}.forecast-budget input{width:120px}.forecast-month{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0;font-size:.82rem}.forecast-month:last-child{border:0}.forecast-month.up{color:#dd7f91}.forecast-month.down{color:#55c2a6}
+.cashflow-row{display:grid;grid-template-columns:72px 1fr 1fr auto 1fr;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:.82rem}.cashflow-row:last-child{border:0}.cashflow-row strong.positive{color:#55c2a6}.cashflow-row strong.negative{color:#dd7f91}.cashflow-income{display:flex;gap:8px;align-items:end;margin-bottom:8px}.cashflow-income label{flex:1}.cashflow-income input{width:100%}
 .dash{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.sum b{overflow-wrap:anywhere}
 @media (min-width:1100px){
 .dash{grid-template-columns:minmax(0,1fr) 320px}
@@ -78,17 +83,56 @@ main[data-view=dash] #status{display:block}
 .theme{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
 .theme button{border:0;border-radius:99px;padding:5px 9px;background:transparent}.theme button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 .app-version{position:absolute;right:20px;bottom:10px;color:#c9c5e8;font-size:.78rem;font-weight:700;line-height:1;letter-spacing:0}
+.filter-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.filter-chip{border-radius:99px;padding:7px 11px;background:var(--card);font-size:.82rem}.filter-chip[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.mobile-nav{display:none}.toast-stack{position:fixed;right:18px;bottom:18px;z-index:1000;display:grid;gap:8px;width:min(340px,calc(100vw - 36px))}.toast{padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);font-size:.88rem;animation:toast-in .18s ease-out}.toast.error{border-color:#dd7f91}.toast.success{border-color:#55c2a6}@keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 [hidden]{display:none!important}
+@media (max-width:1099px){
+main[data-view=dash] .nav,main[data-view=dash] #status,main[data-view=dash] .pay{margin-right:0}
+.dash{grid-template-columns:minmax(0,1fr)}
+#side{height:auto;min-height:0}
+.sum{grid-template-columns:repeat(5,minmax(0,1fr))}
+.panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:700px){
+main{padding:10px}
+h1{padding:16px 16px 44px;font-size:1.25rem;border-radius:14px}
+.app-version{right:16px;bottom:10px;font-size:.72rem}
+.tabs{width:calc(100% - 12px);max-width:none;margin:-24px auto 12px;border-radius:14px}.tabs button{flex:1;font-size:.82rem;padding:8px 10px}
+.sync{justify-content:center}#who{width:100%;text-align:center}
+.nav strong{font-size:1.25rem}
+.sum{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sum div{padding:12px}.sum b{font-size:1.15rem}.sum div:last-child{grid-column:1/-1}
+.panels,.cal{grid-template-columns:1fr}.panels{gap:10px}
+form{grid-template-columns:1fr}.wide,#categoryWrap{grid-column:1}
+li{gap:8px}.li .n,li .n{min-width:100px}
+.range{display:grid;grid-template-columns:1fr 1fr}.range label{min-width:0}
+.forecast-grid{grid-template-columns:1fr}.forecast-card{padding:10px}
+.forecast-row{grid-template-columns:minmax(80px,1fr) 1.2fr auto}.forecast-budget label{grid-template-columns:minmax(90px,1fr) 110px}
+.cashflow-row{grid-template-columns:64px 1fr 1fr;gap:5px}.cashflow-row strong,.cashflow-row>span:last-child{grid-column:1/-1}.cashflow-row strong{text-align:right}.cashflow-income{display:block}
+.scroll{margin-inline:-4px;padding-inline:4px}.scroll table{min-width:720px}
+}
+@media (max-width:420px){
+main{padding:8px}
+.tabs button{font-size:.78rem;padding-inline:7px}
+.theme button{padding:5px 7px}
+.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.sum div{padding:10px}.sum b{font-size:1.05rem}
+.forecast-row{grid-template-columns:minmax(70px,1fr) 1fr}.forecast-row>span:last-child{text-align:right}.range{grid-template-columns:1fr}
+li button{padding-inline:8px}
+}
+button,input,select{touch-action:manipulation}
+@media (pointer:coarse){button,input,select{min-height:44px}.theme button{min-height:36px}li input{width:26px;height:26px}}
+@media (max-width:700px){body{padding-bottom:64px}.mobile-nav{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:900;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow)}.mobile-nav button{border:0;border-radius:8px;padding:7px 4px;background:transparent;font-size:.76rem}.mobile-nav button[aria-current=true]{background:var(--acc);color:var(--on)}.toast-stack{right:10px;bottom:76px;width:calc(100vw - 20px)}}
+button,input,select{touch-action:manipulation}
 </style>
 </head>
 <body>
 <main>
-<h1>Expense tracker<span class="app-version">App v1.0.2</span></h1>
+<h1>Expense tracker<span class="app-version">App v1.0.3</span></h1>
 <div class="tabs" role="tablist"><button role="tab" data-go="dash">Dashboard &amp; reminders</button><button role="tab" data-go="add">Add expenses</button><button role="tab" data-go="hist">Forecast &amp; history</button></div>
 <div class="sync"><span id="who" role="status">Cloud sync unavailable. Saving only in this browser.</span><button type="button" id="upload" hidden></button><button type="button" id="auth" hidden>Sign in with Google</button><div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-choice="light" aria-pressed="false">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button></div></div>
 <div class="nav" data-tab="dash add"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div>
 <div data-tab="dash" class="dash"><div><div class="sum"><div><span>Total this month</span><b id="total"></b></div><div><span>Previous month</span><b id="last"></b><small id="diff"></small></div><div><span>Paid</span><b id="paid"></b></div><div><span>Pending</span><b id="left"></b><small id="count"></small></div><div><span>Adhoc payments</span><b id="adhoc"></b></div></div>
-<div class="panels"><div class="panel"><h2>Last 6 months</h2><div id="trend"></div></div><div class="panel"><h2>By type</h2><div id="types"></div></div></div></div><aside class="panel" id="side" aria-live="polite"></aside></div>
+<div class="filter-chips" id="dashboardFilters" aria-label="Dashboard filters"><button type="button" class="filter-chip" data-filter="total" aria-pressed="true">All</button><button type="button" class="filter-chip" data-filter="paid" aria-pressed="false">Paid</button><button type="button" class="filter-chip" data-filter="left" aria-pressed="false">Pending</button><button type="button" class="filter-chip" data-filter="adhoc" aria-pressed="false">Adhoc</button><button type="button" class="filter-chip" data-filter="last" aria-pressed="false">Previous month</button></div>
+<div class="panels"><div class="panel"><h2>Last 6 months</h2><div id="trend"></div></div><div class="panel"><h2>By type</h2><div id="types"></div></div><div class="panel"><h2>Month comparison</h2><div id="monthCompare"></div></div><div class="panel"><h2>Cash-flow forecast</h2><div class="cashflow-income"><label>Income for <span id="incomeMonth"></span><input id="income" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label></div><div id="cashflow"></div></div></div></div><aside class="panel" id="side" aria-live="polite"></aside></div>
 <p><small id="status" role="status">Loading your bills…</small></p>
 <div data-tab="add">
 <h2>Add an expense</h2>
@@ -117,6 +161,8 @@ main[data-view=dash] #status{display:block}
 <p><label>Restore from backup<input type="file" id="import" accept=".json,application/json"></label></p>
 </div>
 </main>
+<nav class="mobile-nav" aria-label="Primary navigation"><button type="button" data-mobile-go="dash" aria-current="true">Dashboard</button><button type="button" data-mobile-go="add" aria-current="false">Add expense</button><button type="button" data-mobile-go="hist" aria-current="false">Forecast</button></nav>
+<div class="toast-stack" id="toasts" aria-live="polite" aria-atomic="true"></div>
 <script>
 const $=id=>document.getElementById(id);
 const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
@@ -134,7 +180,8 @@ const amt=(i,m)=>i.paid&&i.paid[m]!=null?i.paid[m]:i.amount;
 const sum=(a,m)=>a.reduce((t,i)=>t+amt(i,m),0);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=fn;return b};
-async function run(p){try{await p();$('status').textContent=''}catch(e){$('status').textContent='That change was not saved. Check that browser storage is allowed and not full.'}}
+const toast=(message,type='success')=>{const item=el('div',message,'toast '+type);$('toasts').append(item);setTimeout(()=>item.remove(),3500)};
+async function run(p,message='Saved'){try{await p();$('status').textContent='';toast(message)}catch(e){$('status').textContent='That change was not saved. Check that browser storage is allowed and not full.';toast('Save failed','error')}}
 
 function render(){
   const rows=due(view),done=rows.filter(i=>i.type==='Adhoc'||(i.paid&&i.paid[view]!=null));
@@ -146,7 +193,7 @@ function render(){
     const isPaid=done.includes(i),li=el('li',null,isPaid?'done':'');
     if(i.type!=='Adhoc'){
       const box=el('input');box.type='checkbox';box.checked=isPaid;box.setAttribute('aria-label','Paid: '+i.name);
-      box.onchange=()=>{const paid={...i.paid};box.checked?paid[view]=i.amount:delete paid[view];run(()=>save({...i,paid}))};
+      box.onchange=()=>{const paid={...i.paid};box.checked?paid[view]=i.amount:delete paid[view];run(()=>save({...i,paid}),box.checked?'Payment marked paid':'Payment marked pending')};
       li.append(box);
     }
     const n=el('div',i.name,'n');
@@ -156,8 +203,8 @@ function render(){
       const c=el('div',null,'choices');
       if(i.type!=='Adhoc'&&i.start<view)c.append(btn('Stop from '+label(view,'short')+', keep history',()=>{
         const paid={...i.paid};for(const m in paid)if(m>=view)delete paid[m];
-        run(()=>save({...i,paid,end:shift(view,-1)}))}));
-      c.append(btn('Delete from all months',()=>run(()=>drop(i.id))),btn('Cancel',()=>{removing=null;render()}));
+        run(()=>save({...i,paid,end:shift(view,-1)}),'Expense end date saved')}));
+      c.append(btn('Delete from all months',()=>run(()=>drop(i.id),'Expense deleted')),btn('Cancel',()=>{removing=null;render()}));
       li.append(c);
     }
     return li;
@@ -171,6 +218,19 @@ function render(){
   const six=Array.from({length:6},(_,k)=>shift(view,k-5));
   bars('trend',six.map(m=>[label(m,'short'),total(m)]));
   bars('types',['Bill','EMI','Loan','Adhoc'].map(t=>[t,sum(rows.filter(i=>i.type===t),view)]));
+
+  const incomes=readIncomes();
+  $('incomeMonth').textContent=label(view,'short');
+  $('income').value=incomes[view]||'';
+  const monthCompare=el('div');
+  const comparisonMonths=Array.from({length:6},(_,k)=>shift(view,k-5));
+  comparisonMonths.forEach(m=>{const current=total(m),previous=total(shift(m,-1)),change=current-previous,pct=previous?change/previous*100:current?100:0;const row=el('div',null,'forecast-month'+(change>0?' up':change<0?' down':''));const detail=change===0?'No change':(change>0?'↑ ':'↓ ')+money(Math.abs(change))+(previous?' ('+Math.abs(pct).toFixed(0)+'%)':'');row.append(el('span',label(m,'short')),el('strong',detail));monthCompare.append(row)});
+  $('monthCompare').replaceChildren(monthCompare);
+
+  const cashflow=el('div');
+  let balance=0;
+  Array.from({length:6},(_,k)=>shift(view,k)).forEach(m=>{const income=+(readIncomes()[m]||0),expenses=total(m),net=income-expenses;balance+=net;const row=el('div',null,'cashflow-row');row.append(el('span',label(m,'short')),el('span','+ '+money(income)+' income'),el('span','- '+money(expenses)+' expenses'),el('strong',money(net),'positive'+(net<0?' negative':'')),el('span','Balance '+money(balance)));cashflow.append(row)});
+  $('cashflow').replaceChildren(cashflow);
   side();
   calendar();
 }
@@ -187,7 +247,7 @@ function side(){
     const li=el('li',null,isPaid(i)?'done':''),n=el('div',i.name,'n');
     if(i.type!=='Adhoc'){
       const box=el('input');box.type='checkbox';box.checked=isPaid(i);box.setAttribute('aria-label','Paid: '+i.name);
-      box.onchange=()=>{const paid={...i.paid};box.checked?paid[m]=i.amount:delete paid[m];run(()=>save({...i,paid}))};
+      box.onchange=()=>{const paid={...i.paid};box.checked?paid[m]=i.amount:delete paid[m];run(()=>save({...i,paid}),box.checked?'Payment marked paid':'Payment marked pending')};
       li.append(box);
     }
     n.append(el('small',i.type==='Adhoc'?i.category||'Miscellaneous expenses':i.type));li.append(n,el('span',money(amt(i,m)),'a'));return li;
@@ -229,8 +289,17 @@ function calendar(){
 
 let sortCol=0,sortDir=1;
 const filters=['','','','','','','',''];
+const BUDGET_KEY='bill-tracker:budgets';
+const INCOME_KEY='bill-tracker:income';
+const readIncomes=()=>{try{return JSON.parse(localStorage.getItem(INCOME_KEY)||'{}')||{}}catch(e){return{}}};
+const saveIncomes=incomes=>{try{localStorage.setItem(INCOME_KEY,JSON.stringify(incomes))}catch(e){}};
+const readBudgets=()=>{try{return JSON.parse(localStorage.getItem(BUDGET_KEY)||'{}')||{}}catch(e){return{}}};
+const saveBudgets=budgets=>{try{localStorage.setItem(BUDGET_KEY,JSON.stringify(budgets))}catch(e){}};
+const expenseCategory=i=>i.type==='Adhoc'?i.category||'Miscellaneous expenses':i.type;
 let range=null,pick='total';
-['total','last','paid','left','adhoc'].forEach(id=>pickable($(id).parentElement,id));
+const setDashboardFilter=filter=>{pick=filter;side();document.querySelectorAll('[data-filter]').forEach(chip=>chip.setAttribute('aria-pressed',chip.dataset.filter===filter));};
+document.querySelectorAll('[data-filter]').forEach(button=>button.onclick=()=>setDashboardFilter(button.dataset.filter));
+['total','last','paid','left','adhoc'].forEach(id=>{const tile=document.querySelector('#'+id).parentElement;tile.dataset.pick=id;tile.tabIndex=0;tile.setAttribute('role','button');const activate=()=>setDashboardFilter(pick===id?'total':id);tile.onclick=activate;tile.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}}});
 function detail(){
   const when=v=>v?label(v,'short'):'No end';
   let [from,to]=range||[view,view];
@@ -246,7 +315,7 @@ function detail(){
   ];
   const heading=el('h2');
   const text=(c,i)=>c.show?c.show(c.v(i)):c.v(i);
-  const table=el('table'),head=el('thead'),titles=el('tr'),inputs=el('tr'),body=el('tbody'),info=el('small');
+  const table=el('table'),head=el('thead'),titles=el('tr'),inputs=el('tr'),body=el('tbody'),info=el('small'),insights=el('div',null,'forecast-grid');
   const fill=()=>{
     const c=cols[sortCol],all=[];
     heading.textContent=from===to?label(from):label(from,'short')+' to '+label(to,'short');
@@ -262,6 +331,35 @@ function detail(){
       const tr=el('tr');tr.append(...cols.map(col=>el('td',text(col,i))));return tr;
     }));
     info.textContent=rows.length+' of '+all.length+' payments, total '+money(rows.reduce((t,r)=>t+amt(r.i,r.m),0));
+
+    const months=[];for(let m=from;m<=to&&months.length<500;m=shift(m,1))months.push(m);
+    const categoryTotals=new Map(),monthTotals=new Map();
+    all.forEach(r=>{const c=expenseCategory(r.i);categoryTotals.set(c,(categoryTotals.get(c)||0)+amt(r.i,r.m));monthTotals.set(r.m,(monthTotals.get(r.m)||0)+amt(r.i,r.m))});
+    const grand=all.reduce((t,r)=>t+amt(r.i,r.m),0);
+
+    const categoryCard=el('section',null,'forecast-card');categoryCard.append(el('h3','Spending by category'));
+    const sorted=[...categoryTotals].sort((a,b)=>b[1]-a[1]);
+    const categoryMax=Math.max(...sorted.map(x=>x[1]),1);
+    sorted.forEach(([name,value])=>{const row=el('div',null,'forecast-row'),bar=el('i'),pct=grand?value/grand*100:0;bar.style.width=(value/categoryMax*100)+'%';row.append(el('span',name),bar,el('span',money(value)+` · ${pct.toFixed(0)}%`));categoryCard.append(row)});
+    if(!sorted.length)categoryCard.append(el('small','No spending in this range'));
+
+    const budgets=readBudgets(),budgetCard=el('section',null,'forecast-card');budgetCard.append(el('h3','Budget targets'));
+    const budgetForm=el('div',null,'forecast-budget');
+    const totalBudgetInput=el('input');totalBudgetInput.type='number';totalBudgetInput.min='0';totalBudgetInput.step='0.01';totalBudgetInput.inputMode='decimal';totalBudgetInput.value=budgets._overall||'';totalBudgetInput.placeholder='Overall budget';
+    const totalLabel=el('label','Overall');totalLabel.append(totalBudgetInput);budgetForm.append(totalLabel);
+    totalBudgetInput.onchange=()=>{const next=readBudgets();const value=+totalBudgetInput.value;if(value>0)next._overall=value;else delete next._overall;saveBudgets(next);fill()};
+    sorted.slice(0,8).forEach(([name])=>{const input=el('input');input.type='number';input.min='0';input.step='0.01';input.inputMode='decimal';input.value=budgets[name]||'';input.placeholder='Target';const labelEl=el('label',name);labelEl.append(input);budgetForm.append(labelEl);input.onchange=()=>{const next=readBudgets();const value=+input.value;if(value>0)next[name]=value;else delete next[name];saveBudgets(next);fill()}});
+    budgetCard.append(budgetForm);
+    if(budgets._overall&&grand>budgets._overall)budgetCard.append(el('div','Overall budget exceeded by '+money(grand-budgets._overall),'forecast-alert over'));else if(budgets._overall)budgetCard.append(el('div','Overall budget remaining: '+money(Math.max(0,budgets._overall-grand)),'forecast-alert'));
+    sorted.forEach(([name,value])=>{if(budgets[name]&&value>budgets[name])budgetCard.append(el('div',name+' exceeded by '+money(value-budgets[name]),'forecast-alert over'))});
+
+    const averageCard=el('section',null,'forecast-card');averageCard.append(el('h3','Category averages'));
+    const monthCount=Math.max(months.length,1);
+    const latestMonth=months[months.length-1];
+    sorted.forEach(([name,total])=>{const average=total/monthCount,latest=latestMonth?sum(due(latestMonth).filter(i=>expenseCategory(i)==name),latestMonth):0;const row=el('div',null,'forecast-row'),bar=el('i');bar.style.width=(average?Math.min(100,latest/Math.max(average,1)*100):0)+'%';const unusual=average>0&&latest>average*1.25;row.append(el('span',name+(unusual?' • Unusual':'')),bar,el('span',money(average)+' avg'+(unusual?` · ${((latest-average)/average*100).toFixed(0)}% high`:'')));averageCard.append(row)});
+    if(!sorted.length)averageCard.append(el('small','No category averages available'));
+
+    insights.replaceChildren(categoryCard,budgetCard,averageCard);
   };
   const bar=el('div',null,'range');
   const picks=['From','To'].map((name,k)=>{
@@ -287,7 +385,7 @@ function detail(){
   });
   head.append(titles,inputs);table.append(head,body);fill();
   const wrap=el('div',null,'scroll');wrap.append(table);
-  $('detail').replaceChildren(heading,bar,info,wrap,btn('Clear filters',()=>{filters.fill('');range=null;detail()}),' ',btn('View pending payments',()=>show('dash')));
+  $('detail').replaceChildren(heading,bar,insights,info,wrap,btn('Clear filters',()=>{filters.fill('');range=null;detail()}),' ',btn('View pending payments',()=>show('dash')));
 }
 
 function rise(els){
@@ -301,10 +399,11 @@ function show(tab){
   document.querySelector('main').dataset.view=tab;
   document.querySelectorAll('[data-tab]').forEach(e=>e.hidden=!e.dataset.tab.split(' ').includes(tab));
   document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===tab));
+  document.querySelectorAll('[data-mobile-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.mobileGo===tab));
   scrollTo({top:0});
   rise(document.querySelectorAll('.nav,.sum>div,.panel,#form,#list,#cal,[data-tab]>h2,[data-tab]>p'));
 }
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+document.querySelectorAll('[data-go], [data-mobile-go]').forEach(b=>b.onclick=()=>show(b.dataset.go||b.dataset.mobileGo));
 show('dash');
 
 $('start').value=now;
@@ -319,13 +418,14 @@ $('form').onsubmit=e=>{
     const msg='"'+twin.name+'" is already present. Use a different name.';
     $('status').textContent=msg;$('name').setCustomValidity(msg);$('name').reportValidity();return;
   }
-  run(async()=>{await save({id:'x'+Date.now().toString(36),name,type,amount:+$('amount').value,start,end,category:category||'Miscellaneous expenses',paid:{}});$('name').value=$('amount').value=$('end').value=$('category').value='';view=start;render()}).then(()=>{if(!$('status').textContent)$('status').textContent='Added to '+label(view)+'.'});
+  run(async()=>{await save({id:'x'+Date.now().toString(36),name,type,amount:+$('amount').value,start,end,category:category||'Miscellaneous expenses',paid:{}});$('name').value=$('amount').value=$('end').value=$('category').value='';view=start;render()},'Expense saved').then(()=>{if(!$('status').textContent)$('status').textContent='Added to '+label(view)+'.'});
 };
 $('name').oninput=()=>{$('name').setCustomValidity('');$('status').textContent=''};
 $('prev').onclick=()=>{view=shift(view,-1);removing=null;render()};
 $('next').onclick=()=>{view=shift(view,1);removing=null;render()};
 $('cur').value=cur;
 $('cur').onchange=()=>{cur=$('cur').value;try{localStorage.setItem('cur',cur)}catch(e){}render()};
+$('income').onchange=()=>{const incomes=readIncomes();const value=+$('income').value;if(value>0)incomes[view]=value;else delete incomes[view];saveIncomes(incomes);render()};
 render();
 
 const KEY='bill-tracker:bills';
@@ -347,8 +447,8 @@ $('export').onclick=()=>{
 };
 $('import').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
-  try{const a=JSON.parse(await f.text());if(!valid(a))throw 0;await restore(a);$('status').textContent='Backup restored.'}
-  catch(x){$('status').textContent='That file could not be restored. Choose a backup downloaded from this tracker.'}
+  try{const a=JSON.parse(await f.text());if(!valid(a))throw 0;await restore(a);$('status').textContent='Backup restored.';toast('Backup restored')}
+  catch(x){$('status').textContent='That file could not be restored. Choose a backup downloaded from this tracker.';toast('Backup could not be restored','error')}
   e.target.value='';scrollTo({top:0});
 };
 addEventListener('storage',()=>{if(!cloud)load()});
@@ -373,7 +473,7 @@ const local={save,drop,restore};
 const FLAG='bill-tracker:uploaded';
 let stop=null;
 const say=t=>$('who').textContent=t;
-const failed=e=>{$('status').textContent='Cloud save failed ('+e.code+'). Check your connection and Firestore rules.'};
+const failed=e=>{$('status').textContent='Cloud save failed ('+e.code+'). Check your connection and Firestore rules.';toast('Cloud save failed','error')};
 $('add').disabled=true;
 say('Checking sign-in…');
 
@@ -406,7 +506,7 @@ onAuthStateChanged(auth,user=>{
     try{if(!m.fromCache&&!localStorage.getItem(FLAG))extra=read().filter(i=>!items.some(c=>c.id===i.id))}catch(e){}
     $('upload').hidden=!extra.length;
     $('upload').textContent='Upload '+extra.length+' from this browser';
-    $('upload').onclick=()=>{extra.forEach(put);localStorage.setItem(FLAG,'1');$('upload').hidden=true};
+    $('upload').onclick=()=>{extra.forEach(put);localStorage.setItem(FLAG,'1');$('upload').hidden=true;toast(extra.length+' expense'+(extra.length===1?'':'s')+' uploaded')};
   },e=>say(e.code==='permission-denied'?user.email+' is not allowed by your Firestore rules.':'Could not load cloud data ('+e.code+').'));
 });
 </script>
