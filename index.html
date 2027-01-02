@@ -159,7 +159,7 @@ th,td{padding:5px 4px;font-size:.78rem}
 </head>
 <body>
 <main>
-<h1>Expense tracker<span class="app-version">App v1.0.6</span></h1>
+<h1>Expense tracker<span class="app-version">App v1.0.7</span></h1>
 <div class="tabs" role="tablist"><button role="tab" data-go="dash">Dashboard &amp; reminders</button><button role="tab" data-go="add">Add expenses</button><button role="tab" data-go="hist">Forecast &amp; history</button></div>
 <div class="sync"><span id="who" role="status">Cloud sync unavailable. Saving only in this browser.</span><button type="button" id="upload" hidden></button><button type="button" id="auth" hidden>Sign in with Google</button><div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-choice="light" aria-pressed="false">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button></div></div>
 <div class="nav" data-tab="dash add"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div>
@@ -231,15 +231,16 @@ const editExpense=i=>{
     const dueInput=el('input');dueInput.type='date';dueInput.min=i.start+'-01';dueInput.value=i.dueDate||legacyDueDate(i);dueInput.setAttribute('aria-label','Due date');
     const dueLabel=el('label','Due date (recurring monthly, optional)');dueLabel.append(dueInput);
     const saveButton=form.querySelector('.edit-actions button'),startInput=form.querySelector('input[type="month"]');
-    const validate=()=>{const value=dueInput.value;saveButton.disabled=!!value&&(!dueInput.validity.valid||value.slice(0,7)<startInput.value)};
-    dueInput.oninput=validate;startInput.oninput=validate;validate();form.insertBefore(dueLabel,form.querySelector('.edit-actions'));
-    form.addEventListener('click',event=>{if(event.target!==saveButton)return;if(dueInput.value)draft.dueDate=dueInput.value;else delete draft.dueDate;delete draft.dueDay},true)
+    const validate=()=>{const value=dueInput.value;saveButton.disabled=dueInput.validity.badInput||!!value&&(!dueInput.validity.valid||value.slice(0,7)<startInput.value)};
+    const updateDueDate=()=>{if(dueInput.value){draft.dueDate=dueInput.value;delete draft.dueDay}else{delete draft.dueDate;delete draft.dueDay}validate()};
+    if(dueInput.value){draft.dueDate=dueInput.value;delete draft.dueDay}
+    dueInput.oninput=updateDueDate;dueInput.onchange=updateDueDate;startInput.oninput=validate;validate();form.insertBefore(dueLabel,form.querySelector('.edit-actions'))
   }
   $('editDialogContent').replaceChildren(form);if(!$('editDialog').open)$('editDialog').showModal()
 };
 const expenseEditor=i=>{const form=el('div',null,'edit-expense'),nameInput=el('input'),amountInput=el('input'),startInput=el('input'),endInput=el('input'),categoryInput=el('input');nameInput.value=i.name;nameInput.maxLength=60;nameInput.setAttribute('aria-label','Expense name');amountInput.type='number';amountInput.min='0';amountInput.step='0.01';amountInput.inputMode='decimal';amountInput.value=i.amount;amountInput.setAttribute('aria-label','Amount');startInput.type='month';startInput.value=i.start;startInput.setAttribute('aria-label','Start month');endInput.type='month';endInput.value=i.end||'';endInput.setAttribute('aria-label','End month');categoryInput.value=i.category||'';categoryInput.maxLength=60;categoryInput.setAttribute('aria-label','Category');const nameLabel=el('label','Name');nameLabel.append(nameInput);const amountLabel=el('label','Amount');amountLabel.append(amountInput);const startLabel=el('label','Start month');startLabel.append(startInput);const endLabel=el('label','End month');endLabel.append(endInput);form.append(nameLabel,amountLabel,startLabel,endLabel);const whenInput=el('input');if(i.type==='Adhoc'){whenInput.type='datetime-local';whenInput.max=stamp();whenInput.value=i.paidAt||'';const whenLabel=el('label','Date & time');whenLabel.className='wide';whenLabel.append(whenInput);form.append(whenLabel);endLabel.hidden=true;startLabel.hidden=!!i.paidAt;whenInput.oninput=()=>{startLabel.hidden=!!whenInput.value}}if(i.type==='Adhoc'){categoryInput.required=true;categoryInput.placeholder='Select or type a category';categoryInput.setAttribute('list','adhocCategories');const categoryLabel=el('label','Category');categoryLabel.className='wide';categoryLabel.append(categoryInput);form.append(categoryLabel)}const actions=el('div',null,'edit-actions');actions.append(btn('Save',()=>{const name=nameInput.value.trim(),amount=+amountInput.value,paidAt=whenInput.value,start=paidAt?paidAt.slice(0,7):startInput.value,end=i.type==='Adhoc'?start:endInput.value;if(paidAt>stamp()){toast('Date and time cannot be in the future','error');return}if(!name||amount<0||!/^\d{4}-\d{2}$/.test(start)||(end&&(!/^\d{4}-\d{2}$/.test(end)||end<start))){toast('Enter a valid name, amount, and date range','error');return}const updated={...i,name,amount,start,end:i.type==='Adhoc'?start:end||'',category:i.type==='Adhoc'?categoryInput.value.trim()||'Miscellaneous expenses':i.category};if(i.type==='Adhoc'){updated.paid={};if(paidAt)updated.paidAt=paidAt}if(i.type!=='Adhoc'&&i.paid){const paid={};for(const m in i.paid)if(m>=start&&(!updated.end||m<=updated.end))paid[m]=i.paid[m];updated.paid=paid}closeEditDialog();run(()=>save(updated),'Expense updated')}),btn('Cancel',closeEditDialog));form.append(actions);return form};
 const toast=(message,type='success')=>{const item=el('div',message,'toast '+type);$('toasts').append(item);setTimeout(()=>item.remove(),3500)};
-async function run(p,message='Saved'){try{await p();$('status').textContent='';toast(message)}catch(e){$('status').textContent='That change was not saved. Check that browser storage is allowed and not full.';toast('Save failed','error')}}
+async function run(p,message='Saved'){try{await p();$('status').textContent='';toast(message)}catch(e){if(cloud&&e?.code)return;$('status').textContent='That change was not saved. Check that browser storage is allowed and not full.';toast('Save failed','error')}}
 
 function render(){
   const rows=due(view),done=rows.filter(i=>view<now||i.type==='Adhoc'||(i.paid&&i.paid[view]!=null));
@@ -588,7 +589,7 @@ onAuthStateChanged(auth,user=>{
   }
   const col=collection(db,'users',user.uid,'items');
   const put=i=>{setDoc(doc(col,i.id),i).catch(failed)};
-  save=async i=>put(i);
+  save=async i=>{try{await setDoc(doc(col,i.id),i)}catch(e){failed(e);throw e}};
   drop=async id=>{deleteDoc(doc(col,id)).catch(failed)};
   restore=async a=>a.forEach(put);
   $('add').disabled=true;render();say('Loading your cloud data…');
